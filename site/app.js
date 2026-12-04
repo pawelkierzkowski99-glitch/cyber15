@@ -34,6 +34,8 @@ function showGame(){const names=["Nowicjusz","Czujny","Tropiciel","Strażnik","M
 function award(id,pts){if(S.got.includes(id))return;S.got.push(id);S.xp+=pts;
  if(S.last!==day(0)){S.streak=S.last===day(1)?S.streak+1:1;S.last=day(0)}
  try{localStorage.setItem("cyber15g",JSON.stringify(S))}catch(e){}showGame()}
+// następna nieukończona lekcja po bieżącej; gdy wszystkie zrobione, zostaje bieżąca
+function nextOpen(from,list,len){for(let k=1;k<len;k++){const i=(from+k)%len;if(!list.includes(i))return i}return from}
 function save(){try{localStorage.setItem("cyber15",JSON.stringify(done))}catch(e){}}
 function draw(){
  const [cat,title,paras,task,q,ans,good,why]=L[cur],a=$("lesson");a.replaceChildren();
@@ -43,7 +45,7 @@ function draw(){
  const out=el("p","","m");out.setAttribute("aria-live","polite");
  ans.forEach((t,i)=>{const b=el("button",t,"a");b.onclick=()=>{a.querySelectorAll(".a").forEach(x=>x.classList.remove("ok","no"));b.classList.add(i===good?"ok":"no");out.textContent=i===good?"Dobrze. "+why:"Jeszcze nie. Spróbuj ponownie.";if(i===good)award("q"+cur,10)};a.append(b)});
  const d=el("button",done.includes(cur)?"Ukończona (cofnij)":"Oznacz jako ukończoną","p");
- d.onclick=()=>{done=done.includes(cur)?done.filter(n=>n!==cur):done.concat(cur);if(done.includes(cur))award("l"+cur,50);save();draw()};
+ d.onclick=()=>{done=done.includes(cur)?done.filter(n=>n!==cur):done.concat(cur);const ok=done.includes(cur);if(ok){award("l"+cur,50);cur=nextOpen(cur,done,L.length)}save();draw();if(ok)$("lesson").scrollIntoView()};
  a.append(out,d);
  $("stat").textContent="Ukończone: "+done.length+" z "+L.length;$("bar").value=done.length;
  const all=$("all");all.replaceChildren();
@@ -99,7 +101,7 @@ function czdraw(){const [title,words,tip]=C[cc],a=$("czlesson");a.replaceChildre
  words.forEach(([cz,pl])=>{const b=el("button",cz,"a");b.lang="cs";b.onclick=()=>{const open=b.textContent!==cz;b.textContent=open?cz:cz+" = "+pl;b.lang=open?"cs":"pl";if(!open)say(cz)};a.append(b)});
  a.append(el("h3","Wskazówka"),el("p",tip));
  const d=el("button",cd.includes(cc)?"Ukończona (cofnij)":"Oznacz jako ukończoną","p");
- d.onclick=()=>{cd=cd.includes(cc)?cd.filter(n=>n!==cc):cd.concat(cc);if(cd.includes(cc))award("cz"+cc,50);try{localStorage.setItem("cyber15cz",JSON.stringify(cd))}catch(e){}czdraw()};a.append(d);
+ d.onclick=()=>{cd=cd.includes(cc)?cd.filter(n=>n!==cc):cd.concat(cc);const ok=cd.includes(cc);if(ok){award("cz"+cc,50);cc=nextOpen(cc,cd,C.length);$("czplay").replaceChildren()}try{localStorage.setItem("cyber15cz",JSON.stringify(cd))}catch(e){}czdraw();if(ok)$("czlesson").scrollIntoView()};a.append(d);
  $("czstat").textContent="Czeski: "+cd.length+" z "+C.length+" · punkty są wspólne z cyber";$("czbar").value=cd.length;
  const all=$("czall");all.replaceChildren();C.forEach((l,i)=>{const b=el("button",(cd.includes(i)?"✓ ":"")+(i+1)+". "+l[0]);b.onclick=()=>{cc=i;czdraw();scrollTo(0,0)};all.append(b)})}
 $("czq").onclick=()=>{const words=C[cc][1];let n=0,score=0;const box=$("czplay"),list=mix(words).slice(0,5);
