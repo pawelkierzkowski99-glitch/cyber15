@@ -98,7 +98,7 @@ const C=[
 let cd=[];try{const v=JSON.parse(localStorage.getItem("cyber15cz"));if(Array.isArray(v))cd=v.filter(n=>Number.isInteger(n)&&n>=0&&n<C.length)}catch(e){}
 let cc=Math.max(0,C.findIndex((_,i)=>!cd.includes(i)));
 function say(t){if(!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="cs-CZ";u.rate=.85;
- const v=speechSynthesis.getVoices().find(x=>x.lang.startsWith("cs")&&x.localService);if(v){u.voice=v;speechSynthesis.speak(u)}}
+ const v=speechSynthesis.getVoices().find(x=>x.lang.replace("_","-").startsWith("cs"));if(v)u.voice=v;speechSynthesis.speak(u)}
 if(window.speechSynthesis)speechSynthesis.getVoices();
 function czdraw(){const [title,words,tip]=C[cc],a=$("czlesson");a.replaceChildren();
  a.append(pic(PZ[cc],"🇨🇿","💬"),el("div","Lekcja "+(cc+1)+" z "+C.length,"m"),el("h2",title),el("p","Dotknij zwrotu, żeby zobaczyć tłumaczenie i usłyszeć wymowę (jeśli telefon ma czeski głos).","m"));
@@ -153,9 +153,9 @@ function play(tasks,key,onDone){
   box.append(row);
   const line=el("div","","plline"),bank=el("div","","plbank"),go=el("button","Sprawdź","plgo");go.disabled=true;
   if(t.tiles){t.tiles.forEach(w=>{const b=el("button",w,"pltile");b.onclick=()=>{
-     const c=el("button",w,"pltile");picked.push(c);line.append(c);b.disabled=true;go.disabled=false;
+     const c=el("button",w,"pltile");picked.push(c);line.append(c);if(t.head.includes("na czeski"))say(w);b.disabled=true;go.disabled=false;
      c.onclick=()=>{if(go.dataset.done)return;picked.splice(picked.indexOf(c),1);c.remove();b.disabled=false;go.disabled=!picked.length}};bank.append(b)});box.append(line,bank)}
-  else{t.options.forEach(o=>{const b=el("button",o,"pltile plwide");b.onclick=()=>{if(go.dataset.done)return;choice=o;bank.querySelectorAll("button").forEach(z=>z.setAttribute("aria-pressed",z===b));go.disabled=false};bank.append(b)});box.append(bank)}
+  else{t.options.forEach(o=>{const b=el("button",o,"pltile plwide");b.onclick=()=>{if(go.dataset.done)return;choice=o;if(t.head.includes("na czeski"))say(o);bank.querySelectorAll("button").forEach(z=>z.setAttribute("aria-pressed",z===b));go.disabled=false};bank.append(b)});box.append(bank)}
   const msg=el("div","","plmsg");msg.setAttribute("aria-live","polite");box.append(msg,go);
   go.onclick=()=>{
    if(go.dataset.done){step();return}
@@ -166,3 +166,25 @@ function play(tasks,key,onDone){
  step()}
 function czStart(){const i=cc;play(czTasks(i),"p",()=>{if(!cd.includes(i)){cd=cd.concat(i);award("cz"+i,50)}try{localStorage.setItem("cyber15cz",JSON.stringify(cd))}catch(e){}cc=nextOpen(i,cd,C.length);$("czplay").replaceChildren();czdraw();$("czlesson").scrollIntoView()})}
 const train=el("button","▶ Trening: 8 zadań","plgo");train.onclick=()=>play(cyberTasks(),"t",()=>{});$("g1").parentNode.insertBefore(train,$("g1"));
+
+// ---- Memy: własne, dwujęzyczne, przewijane pionowo ----
+const M=[
+["💻🔥","U mě to funguje.","U mnie działa."],
+["🕓💥","Pátek 15:59 a všechno spadlo.","Piątek 15:59 i wszystko padło."],
+["🔌🔁","Zkoušeli jste to vypnout a zapnout?","Czy próbowali Państwo wyłączyć i włączyć?"],
+["🚆⏳","Vlak má zpoždění. Překvapení!","Pociąg ma opóźnienie. Niespodzianka!"],
+["🇵🇱🛒🕳️","Polák: Jdu do sklepu. Čech: Do sklepa? Na brambory?","Polak: Idę do sklepu. Czech słyszy: do piwnicy. Po ziemniaki?"],
+["🔑🙈","Moje heslo je silné: heslo123.","Moje hasło jest mocne: hasło123."],
+["📱🖥️📸","Pošlete snímek obrazovky. Uživatel: fotí monitor mobilem.","Proszę o zrzut ekranu. Użytkownik: robi zdjęcie monitora telefonem."],
+["💾😰","Záloha? Jaká záloha?","Kopia zapasowa? Jaka kopia?"],
+["🗓️😴","Porada, která mohla být e-mail.","Narada, która mogła być mailem."],
+["🎁🎣","Vyhráli jste telefon! Jen zadejte číslo karty.","Wygrałeś telefon! Podaj tylko numer karty."],
+["🛠️🤞","Jen jedna malá úprava. Co by se mohlo pokazit?","Tylko jedna mała poprawka. Co może pójść źle?"],
+["🖨️👹","Tiskárna cítí tvůj strach.","Drukarka czuje twój strach."]];
+const tm=el("button","Memy");tm.id="tm";tm.setAttribute("aria-pressed","false");$("tz").after(" ",tm);
+const feed=el("div","","feed");feed.id="memy";feed.hidden=true;$("czech").after(feed);
+mix(M).forEach(([pic,cz,pl],i)=>{const c=el("section","","meme m"+i%4),a=el("p",cz,"mcz"),b=el("button","🔊 Przeczytaj po czesku");a.lang="cs";b.onclick=()=>say(cz);
+ const art=el("div",pic,"mpic");art.setAttribute("aria-hidden","true");c.append(art,a,el("p",pl,"mpl"),b,el("div",(i+1)+" / "+M.length+(i+1<M.length?"  ⬆ przesuń":"  koniec 🎬"),"mnum"));feed.append(c)});
+function show(which){const cz=which==="z",me=which==="m";$("cyber").hidden=cz||me;$("czech").hidden=!cz;feed.hidden=!me;$("stat").hidden=$("bar").hidden=cz||me;$("game").hidden=me;
+ [["tc","c"],["tz","z"],["tm","m"]].forEach(([id,k])=>$(id).setAttribute("aria-pressed",k===which));if(me)feed.scrollIntoView()}
+$("tc").onclick=()=>show("c");$("tz").onclick=()=>show("z");tm.onclick=()=>show("m");
