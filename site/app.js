@@ -102,6 +102,7 @@ function say(t){if(!window.speechSynthesis)return;speechSynthesis.cancel();const
 if(window.speechSynthesis)speechSynthesis.getVoices();
 function czdraw(){const [title,words,tip]=C[cc],a=$("czlesson");a.replaceChildren();
  a.append(pic(PZ[cc],"🇨🇿","💬"),el("div","Lekcja "+(cc+1)+" z "+C.length,"m"),el("h2",title),el("p","Dotknij zwrotu, żeby zobaczyć tłumaczenie i usłyszeć wymowę (jeśli telefon ma czeski głos).","m"));
+ const st=el("button","▶ Start lekcji","plgo");st.onclick=czStart;a.append(st);
  words.forEach(([cz,pl])=>{const b=el("button",cz,"a");b.lang="cs";b.onclick=()=>{const open=b.textContent!==cz;b.textContent=open?cz:cz+" = "+pl;b.lang=open?"cs":"pl";if(!open)say(cz)};a.append(b)});
  a.append(el("h3","Wskazówka"),el("p",tip));
  const d=el("button",cd.includes(cc)?"Ukończona (cofnij)":"Oznacz jako ukończoną","p");
@@ -126,3 +127,42 @@ fetch("news.json",{cache:"no-cache"}).then(r=>{if(!r.ok)throw 0;return r.json()}
   if(String(i.link).startsWith("https://")){const l=el("a","Cały artykuł: "+i.source);l.href=i.link;l.target="_blank";l.rel="noopener noreferrer";const p=el("p");p.append(l);d.append(p)}
   box.append(d)})
 }).catch(()=>{$("newsinfo").textContent="Nie udało się wczytać aktualności."});
+
+// ---- Tryb ćwiczeń na pełnym ekranie: jedno zadanie naraz, błędne wracają na koniec ----
+const words=t=>t.replace(/[.,!?„”()=]/g,"").split(/\s+/).filter(Boolean);
+function czTasks(i){const list=C[i][1],all=C.flatMap(l=>l[1]);
+ return mix(list.flatMap(([cz,pl],n)=>{const toCz=n%2===1,src=toCz?pl:cz,dst=toCz?cz:pl,col=toCz?0:1;
+  const task={head:toCz?"Przetłumacz na czeski":"Przetłumacz na polski",text:src,speak:toCz?"":cz,answer:dst};
+  if(words(dst).length>1){const need=words(dst),extra=mix(all.flatMap(p=>words(p[col])).filter(w=>!need.includes(w))).slice(0,3);task.tiles=mix(need.concat(extra))}
+  else task.options=mix([dst,...mix([...new Set(all.map(p=>p[col]))].filter(w=>w!==dst&&words(w).length===1)).slice(0,3)]);
+  return task}))}
+function cyberTasks(){return mix(L.map(l=>({head:"Wybierz odpowiedź",text:l[4],answer:l[5][l[6]],options:l[5],why:l[7]})).concat(H.map(h=>({head:"Haczyk czy nie?",text:h[0],answer:h[1]?"Haczyk":"W porządku",options:["Haczyk","W porządku"],why:h[2]})))).slice(0,8)}
+function play(tasks,key,onDone){
+ const box=el("div","","pl");box.setAttribute("role","dialog");box.setAttribute("aria-modal","true");box.setAttribute("aria-label","Ćwiczenia");
+ document.body.append(box);document.body.classList.add("lock");
+ const queue=tasks.slice(),total=tasks.length;let good=0,wrong=0;
+ const close=()=>{box.remove();document.body.classList.remove("lock")};
+ function step(){box.replaceChildren();
+  const top=el("div","","pltop"),x=el("button","✕","plx"),bar=el("progress");x.setAttribute("aria-label","Zamknij ćwiczenia");x.onclick=close;bar.max=total;bar.value=good;top.append(x,bar);box.append(top);
+  if(!queue.length){box.append(el("div","🎉","plbig"),el("h2","Lekcja zaliczona!"),el("p","Błędy po drodze: "+wrong));
+   const b=el("button","Dalej","plgo");b.onclick=()=>{close();onDone()};box.append(b);b.focus();return}
+  const t=queue[0],picked=[];let choice=null;
+  box.append(el("h2",t.head));
+  const row=el("div","","plrow"),bubble=el("div",t.text,"plbub");row.append(el("div","🦊","plpet"),bubble);
+  if(t.speak){const s=el("button","🔊","plsay");s.setAttribute("aria-label","Odsłuchaj");s.onclick=()=>say(t.speak);bubble.prepend(s)}
+  box.append(row);
+  const line=el("div","","plline"),bank=el("div","","plbank"),go=el("button","Sprawdź","plgo");go.disabled=true;
+  if(t.tiles){t.tiles.forEach(w=>{const b=el("button",w,"pltile");b.onclick=()=>{
+     const c=el("button",w,"pltile");picked.push(c);line.append(c);b.disabled=true;go.disabled=false;
+     c.onclick=()=>{if(go.dataset.done)return;picked.splice(picked.indexOf(c),1);c.remove();b.disabled=false;go.disabled=!picked.length}};bank.append(b)});box.append(line,bank)}
+  else{t.options.forEach(o=>{const b=el("button",o,"pltile plwide");b.onclick=()=>{if(go.dataset.done)return;choice=o;bank.querySelectorAll("button").forEach(z=>z.setAttribute("aria-pressed",z===b));go.disabled=false};bank.append(b)});box.append(bank)}
+  const msg=el("div","","plmsg");msg.setAttribute("aria-live","polite");box.append(msg,go);
+  go.onclick=()=>{
+   if(go.dataset.done){step();return}
+   const given=t.tiles?picked.map(p=>p.textContent).join(" "):choice,ok=t.tiles?given.toLowerCase()===words(t.answer).join(" ").toLowerCase():given===t.answer;
+   go.dataset.done="1";bank.querySelectorAll("button").forEach(z=>z.disabled=true);queue.shift();
+   if(ok){good++;award(key+t.text+day(0),2)}else{wrong++;queue.push(t)}
+   msg.className="plmsg "+(ok?"ok":"no");msg.textContent=(ok?"✅ Świetnie!":"❌ Poprawnie: "+t.answer)+(t.why?" "+t.why:"");go.textContent="Dalej"}}
+ step()}
+function czStart(){const i=cc;play(czTasks(i),"p",()=>{if(!cd.includes(i)){cd=cd.concat(i);award("cz"+i,50)}try{localStorage.setItem("cyber15cz",JSON.stringify(cd))}catch(e){}cc=nextOpen(i,cd,C.length);$("czplay").replaceChildren();czdraw();$("czlesson").scrollIntoView()})}
+const train=el("button","▶ Trening: 8 zadań","plgo");train.onclick=()=>play(cyberTasks(),"t",()=>{});$("g1").parentNode.insertBefore(train,$("g1"));

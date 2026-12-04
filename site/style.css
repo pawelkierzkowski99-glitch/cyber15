@@ -17,3 +17,21 @@ a{color:var(--acc)}
 .pic{display:flex;align-items:center;justify-content:center;gap:14px;height:110px;margin:-18px -18px 14px;border-radius:11px 11px 0 0;font-size:56px;line-height:1.2;background:linear-gradient(135deg,#bfe8d4,#c9dcf7)}
 .pic span:nth-child(odd){font-size:30px;opacity:.85}
 @media(prefers-color-scheme:dark){.pic{background:linear-gradient(135deg,#1f4a39,#243a5c)}}
+body.lock{overflow:hidden}
+.pl{position:fixed;inset:0;z-index:9;overflow-y:auto;background:var(--bg);display:flex;flex-direction:column;gap:14px;padding:14px max(16px,calc(50% - 300px)) 24px}
+.pltop{display:flex;align-items:center;gap:12px}.pltop progress{flex:1;height:18px;margin:0}
+.plx{border:0;background:none;font-size:22px}
+.plrow{display:flex;align-items:flex-end;gap:10px}.plpet{font-size:64px;line-height:1.1}
+.plbub{flex:1;border:2px solid var(--line);border-radius:16px 16px 16px 4px;padding:14px;font-size:20px;background:var(--card)}
+.plsay{margin-right:10px;padding:6px 10px}
+.plline{display:flex;flex-wrap:wrap;align-content:flex-start;gap:8px;min-height:116px;border-bottom:2px solid var(--line);border-top:2px solid var(--line);padding:10px 0}
+.plbank{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.pltile{border-width:2px 2px 5px;border-radius:14px}.pltile:disabled{opacity:.3}.pltile[aria-pressed=true]:disabled{opacity:1}
+.plwide{width:100%}
+.plmsg{border-radius:12px;font-weight:600}.plmsg.ok,.plmsg.no{padding:12px}.plmsg.ok{background:var(--ok)}.plmsg.no{background:var(--no)}
+.plgo{width:100%;margin-top:auto;min-height:52px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;background:var(--acc);color:var(--on);border:0;border-bottom:5px solid #0004;border-radius:16px;flex-shrink:0}
+.plgo:disabled{background:var(--line);color:var(--mut)}
+.plbig{font-size:90px;text-align:center;margin-top:60px}
+#all button,#czall button{width:78%;margin:10px auto;text-align:center;border-width:2px 2px 6px;border-radius:28px}
+#all button:nth-child(4n+2),#czall button:nth-child(4n+2){margin-left:2px}
+#all button:nth-child(4n),#czall button:nth-child(4n){margin-right:2px}
