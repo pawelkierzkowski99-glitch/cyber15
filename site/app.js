@@ -30,16 +30,20 @@ let cur=Math.max(0,L.findIndex((_,i)=>!done.includes(i)));
 let S={xp:0,streak:0,last:"",got:[]};try{const v=JSON.parse(localStorage.getItem("cyber15g"));if(v&&Number.isFinite(v.xp)&&Number.isFinite(v.streak)&&Array.isArray(v.got))S={xp:v.xp,streak:v.streak,last:String(v.last),got:v.got}}catch(e){}
 const day=o=>{const d=new Date();d.setDate(d.getDate()-o);return d.toDateString()};
 function showGame(){const names=["Nowicjusz","Czujny","Tropiciel","Strażnik","Mistrz"],lv=Math.min(4,Math.floor(S.xp/300)),alive=S.last===day(0)||S.last===day(1);
- $("game").textContent="Poziom: "+names[lv]+" · "+S.xp+" pkt · passa: "+(alive?S.streak:0)+" dni"+(lv<4?" · do awansu "+((lv+1)*300-S.xp)+" pkt":"")}
+ $("game").textContent=["🐣","👀","🕵️","🛡️","🏆"][lv]+" Poziom: "+names[lv]+" · "+S.xp+" pkt · passa: "+(alive?S.streak:0)+" dni 🔥"+(lv<4?" · do awansu "+((lv+1)*300-S.xp)+" pkt":"")}
 function award(id,pts){if(S.got.includes(id))return;S.got.push(id);S.xp+=pts;
  if(S.last!==day(0)){S.streak=S.last===day(1)?S.streak+1:1;S.last=day(0)}
  try{localStorage.setItem("cyber15g",JSON.stringify(S))}catch(e){}showGame()}
 // następna nieukończona lekcja po bieżącej; gdy wszystkie zrobione, zostaje bieżąca
 function nextOpen(from,list,len){for(let k=1;k<len;k++){const i=(from+k)%len;if(!list.includes(i))return i}return from}
+// obrazek lekcji: trzy emoji na kolorowym tle (bez plików i pobierania)
+const PC=["🛡️","🔑","📲","🎣","🌐","🔐","🔒","🦠","🗺️","🧩","💉","📨","🤖","📡","🪟","📂","📦","🏠","🏦","🚨"];
+const PZ=["👋","☕","🙉","🪤","🚉","🚦","📦","💻","🎧","📞"];
+function pic(main,left,right){const d=el("div","","pic");d.setAttribute("aria-hidden","true");[left,main,right].forEach(x=>d.append(el("span",x)));return d}
 function save(){try{localStorage.setItem("cyber15",JSON.stringify(done))}catch(e){}}
 function draw(){
  const [cat,title,paras,task,q,ans,good,why]=L[cur],a=$("lesson");a.replaceChildren();
- a.append(el("div","Lekcja "+(cur+1)+" z "+L.length+" · "+cat,"m"),el("h2",title),el("h3","Przeczytaj (ok. 5 min)"));
+ a.append(pic(PC[cur],"✨","🔎"),el("div","Lekcja "+(cur+1)+" z "+L.length+" · "+cat,"m"),el("h2",title),el("h3","Przeczytaj (ok. 5 min)"));
  paras.forEach(p=>a.append(el("p",p)));
  a.append(el("h3","Zrób (ok. 8 min)"),el("p",task),el("h3","Sprawdź się (ok. 2 min)"),el("p",q));
  const out=el("p","","m");out.setAttribute("aria-live","polite");
@@ -49,7 +53,7 @@ function draw(){
  a.append(out,d);
  $("stat").textContent="Ukończone: "+done.length+" z "+L.length;$("bar").value=done.length;
  const all=$("all");all.replaceChildren();
- L.forEach((l,i)=>{const b=el("button",(done.includes(i)?"✓ ":"")+(i+1)+". "+l[1]);b.onclick=()=>{cur=i;draw();scrollTo(0,0)};all.append(b)});
+ L.forEach((l,i)=>{const b=el("button",(done.includes(i)?"✅ ":PC[i]+" ")+(i+1)+". "+l[1]);b.onclick=()=>{cur=i;draw();scrollTo(0,0)};all.append(b)});
 }
 const H=[
 ["SMS: „Paczka wstrzymana. Dopłać 3,99 zł: paczka-doplata.example”",true,"Drobna dopłata i obcy link to typowy sposób na dane karty."],
@@ -97,13 +101,13 @@ function say(t){if(!window.speechSynthesis)return;speechSynthesis.cancel();const
  const v=speechSynthesis.getVoices().find(x=>x.lang.startsWith("cs")&&x.localService);if(v){u.voice=v;speechSynthesis.speak(u)}}
 if(window.speechSynthesis)speechSynthesis.getVoices();
 function czdraw(){const [title,words,tip]=C[cc],a=$("czlesson");a.replaceChildren();
- a.append(el("div","Lekcja "+(cc+1)+" z "+C.length,"m"),el("h2",title),el("p","Dotknij zwrotu, żeby zobaczyć tłumaczenie i usłyszeć wymowę (jeśli telefon ma czeski głos).","m"));
+ a.append(pic(PZ[cc],"🇨🇿","💬"),el("div","Lekcja "+(cc+1)+" z "+C.length,"m"),el("h2",title),el("p","Dotknij zwrotu, żeby zobaczyć tłumaczenie i usłyszeć wymowę (jeśli telefon ma czeski głos).","m"));
  words.forEach(([cz,pl])=>{const b=el("button",cz,"a");b.lang="cs";b.onclick=()=>{const open=b.textContent!==cz;b.textContent=open?cz:cz+" = "+pl;b.lang=open?"cs":"pl";if(!open)say(cz)};a.append(b)});
  a.append(el("h3","Wskazówka"),el("p",tip));
  const d=el("button",cd.includes(cc)?"Ukończona (cofnij)":"Oznacz jako ukończoną","p");
  d.onclick=()=>{cd=cd.includes(cc)?cd.filter(n=>n!==cc):cd.concat(cc);const ok=cd.includes(cc);if(ok){award("cz"+cc,50);cc=nextOpen(cc,cd,C.length);$("czplay").replaceChildren()}try{localStorage.setItem("cyber15cz",JSON.stringify(cd))}catch(e){}czdraw();if(ok)$("czlesson").scrollIntoView()};a.append(d);
  $("czstat").textContent="Czeski: "+cd.length+" z "+C.length+" · punkty są wspólne z cyber";$("czbar").value=cd.length;
- const all=$("czall");all.replaceChildren();C.forEach((l,i)=>{const b=el("button",(cd.includes(i)?"✓ ":"")+(i+1)+". "+l[0]);b.onclick=()=>{cc=i;czdraw();scrollTo(0,0)};all.append(b)})}
+ const all=$("czall");all.replaceChildren();C.forEach((l,i)=>{const b=el("button",(cd.includes(i)?"✅ ":PZ[i]+" ")+(i+1)+". "+l[0]);b.onclick=()=>{cc=i;czdraw();scrollTo(0,0)};all.append(b)})}
 $("czq").onclick=()=>{const words=C[cc][1];let n=0,score=0;const box=$("czplay"),list=mix(words).slice(0,5);
  (function next(){box.replaceChildren();if(n===list.length){box.append(el("h3","Wynik: "+score+" z "+n));return}
   const [cz,pl]=list[n],opts=mix([pl,...mix(words.filter(w=>w[1]!==pl)).slice(0,2).map(w=>w[1])]),out=el("p","","m");let hit=false;
