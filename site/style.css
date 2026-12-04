@@ -40,3 +40,4 @@ body.lock{overflow:hidden}
 .meme{height:100%;box-sizing:border-box;scroll-snap-align:start;scroll-snap-stop:always;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:20px;color:#fff;overflow:hidden}
 .m0{background:linear-gradient(160deg,#6a2c91,#c2366b)}.m1{background:linear-gradient(160deg,#0b5f73,#1d7a4f)}.m2{background:linear-gradient(160deg,#8a3b12,#a8233a)}.m3{background:linear-gradient(160deg,#1f3a8a,#5b2a86)}
 .mpic{font-size:72px;line-height:1.2}.mcz{font-size:28px;font-weight:800;margin:0;line-height:1.25}.mpl{font-size:18px;margin:0}.mnum{font-size:14px}
+.bkta{display:block;width:100%;box-sizing:border-box;margin-top:10px;font:13px monospace;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px}

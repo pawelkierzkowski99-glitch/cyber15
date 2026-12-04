@@ -38,7 +38,7 @@ function award(id,pts){if(S.got.includes(id))return;S.got.push(id);S.xp+=pts;
 function nextOpen(from,list,len){for(let k=1;k<len;k++){const i=(from+k)%len;if(!list.includes(i))return i}return from}
 // obrazek lekcji: trzy emoji na kolorowym tle (bez plików i pobierania)
 const PC=["🛡️","🔑","📲","🎣","🌐","🔐","🔒","🦠","🗺️","🧩","💉","📨","🤖","📡","🪟","📂","📦","🏠","🏦","🚨"];
-const PZ=["👋","☕","🙉","🪤","🚉","🚦","📦","💻","🎧","📞"];
+const PZ=["👋","☕","🙉","🪤","🚉","🚦","📦","💻","🎧","📞","😂"];
 function pic(main,left,right){const d=el("div","","pic");d.setAttribute("aria-hidden","true");[left,main,right].forEach(x=>d.append(el("span",x)));return d}
 function save(){try{localStorage.setItem("cyber15",JSON.stringify(done))}catch(e){}}
 function draw(){
@@ -94,7 +94,8 @@ const C=[
 ["Przewozy",[["nákladní doprava","przewozy towarowe"],["osobní doprava","przewozy pasażerskie"],["dopravce","przewoźnik"],["náklad","ładunek"],["zásilka","przesyłka"],["cisternový vůz","wagon cysterna"],["Kdy dorazí zásilka?","Kiedy dotrze przesyłka?"]],"„Přeprava” to przewóz konkretnego ładunku lub osób."],
 ["Sprzęt i pliki",[["počítač","komputer"],["obrazovka","ekran"],["klávesnice","klawiatura"],["tiskárna","drukarka"],["soubor","plik"],["složka","folder"],["záloha","kopia zapasowa"]],"Dialog: „Máš zálohu?” „Ano, v úložišti.”"],
 ["Helpdesk",[["Nefunguje mi to","Nie działa mi to"],["heslo","hasło"],["přihlášení","logowanie"],["uživatel","użytkownik"],["porucha","awaria"],["Zkuste to restartovat","Proszę spróbować uruchomić ponownie"],["Pošlete mi snímek obrazovky","Proszę przesłać zrzut ekranu"]],"Nigdy nie proś o hasło, po czesku też nie."],
-["Spotkanie i telefon",[["Slyšíte mě?","Słychać mnie?"],["Sdílím obrazovku","Udostępniam ekran"],["Souhlasím","Zgadzam się"],["Mám otázku","Mam pytanie"],["Pošlu to e-mailem","Wyślę to mailem"],["Ozvu se zítra","Odezwę się jutro"],["Hezký den","Miłego dnia"]],"Na koniec rozmowy: „Děkuji, na slyšenou.” (do usłyszenia)."]];
+["Spotkanie i telefon",[["Slyšíte mě?","Słychać mnie?"],["Sdílím obrazovku","Udostępniam ekran"],["Souhlasím","Zgadzam się"],["Mám otázku","Mam pytanie"],["Pošlu to e-mailem","Wyślę to mailem"],["Ozvu se zítra","Odezwę się jutro"],["Hezký den","Miłego dnia"]],"Na koniec rozmowy: „Děkuji, na slyšenou.” (do usłyszenia)."],
+["Zdania z memów",[["U mě to funguje","U mnie to działa"],["Vlak má zpoždění","Pociąg ma opóźnienie"],["Záloha? Jaká záloha?","Kopia zapasowa? Jaka kopia?"],["Tiskárna cítí tvůj strach","Drukarka czuje twój strach"],["Co by se mohlo pokazit?","Co może pójść źle?"],["Porada, která mohla být e-mail","Narada, która mogła być mailem"]],"Całe zdania łatwiej zapamiętać, gdy są śmieszne."]];
 let cd=[];try{const v=JSON.parse(localStorage.getItem("cyber15cz"));if(Array.isArray(v))cd=v.filter(n=>Number.isInteger(n)&&n>=0&&n<C.length)}catch(e){}
 let cc=Math.max(0,C.findIndex((_,i)=>!cd.includes(i)));
 function say(t){if(!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="cs-CZ";u.rate=.85;
@@ -188,3 +189,16 @@ mix(M).forEach(([pic,cz,pl],i)=>{const c=el("section","","meme m"+i%4),a=el("p",
 function show(which){const cz=which==="z",me=which==="m";$("cyber").hidden=cz||me;$("czech").hidden=!cz;feed.hidden=!me;$("stat").hidden=$("bar").hidden=cz||me;$("game").hidden=me;
  [["tc","c"],["tz","z"],["tm","m"]].forEach(([id,k])=>$(id).setAttribute("aria-pressed",k===which));if(me)feed.scrollIntoView()}
 $("tc").onclick=()=>show("c");$("tz").onclick=()=>show("z");tm.onclick=()=>show("m");
+
+// ---- Trwałość postępu: prośba o trwałą pamięć i kopia w postaci kodu ----
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+const KEYS=["cyber15","cyber15g","cyber15cz"];
+const bk=el("section","","card"),ta=el("textarea","","bkta"),info=el("p","","m"),mk=el("button","Zrób kopię"),rs=el("button","Przywróć z kodu");
+ta.rows=4;ta.setAttribute("aria-label","Kod kopii postępu");info.setAttribute("aria-live","polite");
+bk.append(el("h2","💾 Kopia postępu"),el("p","Zrób kopię i wklej kod do Notatek. Po utracie danych wklej go tutaj i przywróć.","m"),mk," ",rs,ta,info);
+$("memy").after(bk);
+mk.onclick=()=>{const o={};try{KEYS.forEach(k=>{const v=localStorage.getItem(k);if(v!==null)o[k]=v})}catch(e){}
+ ta.value=JSON.stringify(o);ta.select();info.textContent="Zaznacz kod i zapisz w Notatkach.";
+ if(navigator.clipboard)navigator.clipboard.writeText(ta.value).then(()=>{info.textContent="Skopiowano. Wklej do Notatek."}).catch(()=>{})};
+rs.onclick=()=>{try{if(ta.value.length>20000)throw 0;const o=JSON.parse(ta.value),found=KEYS.filter(k=>typeof o[k]==="string");if(!found.length)throw 0;
+ found.forEach(k=>{JSON.parse(o[k]);localStorage.setItem(k,o[k])});location.reload()}catch(e){info.textContent="To nie wygląda na poprawny kod kopii."}};
