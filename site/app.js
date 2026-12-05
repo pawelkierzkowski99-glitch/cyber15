@@ -70,7 +70,7 @@ function run(items,key){let n=0,score=0;const box=$("play");
   it.a.forEach((t,i)=>{const b=el("button",t,"a");b.onclick=()=>{if(answered)return;answered=true;
    const ok=i===it.g;b.classList.add(ok?"ok":"no");if(ok){score++;award(key+it.id+day(0),5)}
    out.textContent=(ok?"Dobrze. ":"Źle. Poprawnie: "+it.a[it.g]+". ")+it.w;
-   const d=el("button","Dalej","p");d.onclick=()=>{n++;next()};box.append(d)};box.append(b)});
+   const d=el("button","Dalej","p");d.onclick=()=>{n++;next()};box.append(d);if(ok)setTimeout(()=>{if(d.isConnected)d.click()},1500)};box.append(b)});
   box.append(out)})()}
 $("g1").onclick=()=>run(mix(L.map((l,i)=>({id:i,q:l[4],a:l[5],g:l[6],w:l[7]}))).slice(0,5),"z");
 $("g2").onclick=()=>run(mix(H.map((h,i)=>({id:i,q:h[0],a:["Haczyk","W porządku"],g:h[1]?0:1,w:h[2]}))),"h");
@@ -115,7 +115,7 @@ $("czq").onclick=()=>{const words=C[cc][1];let n=0,score=0;const box=$("czplay")
   const [cz,pl]=list[n],opts=mix([pl,...mix(words.filter(w=>w[1]!==pl)).slice(0,2).map(w=>w[1])]),out=el("p","","m");let hit=false;
   box.append(el("h3",(n+1)+" z "+list.length),el("p","Co znaczy: "+cz+"?"));
   opts.forEach(o=>{const b=el("button",o,"a");b.onclick=()=>{if(hit)return;hit=true;const ok=o===pl;b.classList.add(ok?"ok":"no");if(ok){score++;award("czq"+cz+day(0),5)}
-   out.textContent=ok?"Dobře!":"Poprawnie: "+pl;const d=el("button","Dalej","p");d.onclick=()=>{n++;next()};box.append(d)};box.append(b)});box.append(out)})()};
+   out.textContent=ok?"Dobře!":"Poprawnie: "+pl;const d=el("button","Dalej","p");d.onclick=()=>{n++;next()};box.append(d);if(ok)setTimeout(()=>{if(d.isConnected)d.click()},700)};box.append(b)});box.append(out)})()};
 function tab(cz){$("czech").hidden=!cz;$("cyber").hidden=cz;$("tz").setAttribute("aria-pressed",cz);$("tc").setAttribute("aria-pressed",!cz);$("stat").hidden=cz;$("bar").hidden=cz}
 $("tc").onclick=()=>tab(false);$("tz").onclick=()=>tab(true);
 czdraw();
@@ -154,16 +154,18 @@ function play(tasks,key,onDone){
   box.append(row);
   const line=el("div","","plline"),bank=el("div","","plbank"),go=el("button","Sprawdź","plgo");go.disabled=true;
   if(t.tiles){t.tiles.forEach(w=>{const b=el("button",w,"pltile");b.onclick=()=>{
-     const c=el("button",w,"pltile");picked.push(c);line.append(c);if(t.head.includes("na czeski"))say(w);b.disabled=true;go.disabled=false;
+     const c=el("button",w,"pltile");picked.push(c);line.append(c);if(t.head.includes("na czeski"))say(w);
+     if(picked.map(p=>p.textContent).join(" ").toLowerCase()===words(t.answer).join(" ").toLowerCase())go.onclick();b.disabled=true;go.disabled=false;
      c.onclick=()=>{if(go.dataset.done)return;picked.splice(picked.indexOf(c),1);c.remove();b.disabled=false;go.disabled=!picked.length}};bank.append(b)});box.append(line,bank)}
-  else{t.options.forEach(o=>{const b=el("button",o,"pltile plwide");b.onclick=()=>{if(go.dataset.done)return;choice=o;if(t.head.includes("na czeski"))say(o);bank.querySelectorAll("button").forEach(z=>z.setAttribute("aria-pressed",z===b));go.disabled=false};bank.append(b)});box.append(bank)}
+  else{t.options.forEach(o=>{const b=el("button",o,"pltile plwide");b.onclick=()=>{if(go.dataset.done)return;choice=o;if(t.head.includes("na czeski"))say(o);bank.querySelectorAll("button").forEach(z=>z.setAttribute("aria-pressed",z===b));go.disabled=false;go.onclick()};bank.append(b)});box.append(bank)}
   const msg=el("div","","plmsg");msg.setAttribute("aria-live","polite");box.append(msg,go);
   go.onclick=()=>{
    if(go.dataset.done){step();return}
    const given=t.tiles?picked.map(p=>p.textContent).join(" "):choice,ok=t.tiles?given.toLowerCase()===words(t.answer).join(" ").toLowerCase():given===t.answer;
    go.dataset.done="1";bank.querySelectorAll("button").forEach(z=>z.disabled=true);queue.shift();
    if(ok){good++;award(key+t.text+day(0),2)}else{wrong++;queue.push(t)}
-   msg.className="plmsg "+(ok?"ok":"no");msg.textContent=(ok?"✅ Świetnie!":"❌ Poprawnie: "+t.answer)+(t.why?" "+t.why:"");go.textContent="Dalej"}}
+   msg.className="plmsg "+(ok?"ok":"no");msg.textContent=(ok?"✅ Świetnie!":"❌ Poprawnie: "+t.answer)+(t.why?" "+t.why:"");go.textContent="Dalej";
+   if(ok)setTimeout(()=>{if(go.isConnected)step()},t.why?1800:700)}}
  step()}
 function czStart(){const i=cc;play(czTasks(i),"p",()=>{if(!cd.includes(i)){cd=cd.concat(i);award("cz"+i,50)}try{localStorage.setItem("cyber15cz",JSON.stringify(cd))}catch(e){}cc=nextOpen(i,cd,C.length);$("czplay").replaceChildren();czdraw();$("czlesson").scrollIntoView()})}
 const train=el("button","▶ Trening: 8 zadań","plgo");train.onclick=()=>play(cyberTasks(),"t",()=>{});$("g1").parentNode.insertBefore(train,$("g1"));
