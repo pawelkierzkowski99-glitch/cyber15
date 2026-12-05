@@ -44,3 +44,8 @@ body.lock{overflow:hidden}
 .mimg{max-width:100%;max-height:52%;min-height:0;object-fit:contain;border-radius:12px}
 .mfield,.pickf{display:block}.mfield{width:100%;box-sizing:border-box;font:inherit;margin:8px 0;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
 .fun{position:fixed;inset:0;z-index:8;background:var(--bg);display:flex;flex-direction:column;padding:10px 12px 20px}.funtop{display:flex;justify-content:space-between;gap:10px}.fun .feed{flex:1;height:auto;min-height:0}
+.cheer{position:fixed;inset:0;z-index:30;pointer-events:none;overflow:hidden}
+.cheermsg{position:absolute;left:16px;right:16px;top:18%;margin:auto;max-width:420px;text-align:center;font-size:20px;font-weight:800;padding:18px;border-radius:18px;background:var(--acc);color:var(--on);box-shadow:0 8px 30px #0006}
+.conf{position:absolute;top:-40px;font-size:24px;animation:fall 1.9s ease-in forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.conf{display:none}}

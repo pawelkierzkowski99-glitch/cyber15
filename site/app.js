@@ -65,7 +65,7 @@ const H=[
 const mix=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]);
 function run(items,key){let n=0,score=0;const box=$("play");
  (function next(){box.replaceChildren();
-  if(n===items.length){box.append(el("h3","Wynik: "+score+" z "+items.length));return}
+  if(n===items.length){box.append(el("h3","Wynik: "+score+" z "+items.length));cheer((score===items.length?"🌟 Komplet! ":"👏 ")+praise());return}
   const it=items[n],out=el("p","","m");let answered=false;box.append(el("h3",(n+1)+" z "+items.length),el("p",it.q));
   it.a.forEach((t,i)=>{const b=el("button",t,"a");b.onclick=()=>{if(answered)return;answered=true;
    const ok=i===it.g;b.classList.add(ok?"ok":"no");if(ok){score++;award(key+it.id+day(0),5)}
@@ -111,7 +111,7 @@ function czdraw(){const [title,words,tip]=C[cc],a=$("czlesson");a.replaceChildre
  $("czstat").textContent="Czeski: "+cd.length+" z "+C.length+" · punkty są wspólne z cyber";$("czbar").value=cd.length;
  const all=$("czall");all.replaceChildren();C.forEach((l,i)=>{const b=el("button",(cd.includes(i)?"✅ ":PZ[i]+" ")+(i+1)+". "+l[0]);b.onclick=()=>{cc=i;czdraw();scrollTo(0,0)};all.append(b)})}
 $("czq").onclick=()=>{const words=C[cc][1];let n=0,score=0;const box=$("czplay"),list=mix(words).slice(0,5);
- (function next(){box.replaceChildren();if(n===list.length){box.append(el("h3","Wynik: "+score+" z "+n));return}
+ (function next(){box.replaceChildren();if(n===list.length){box.append(el("h3","Wynik: "+score+" z "+n));cheer((score===n?"🌟 Komplet! ":"👏 ")+praise());return}
   const [cz,pl]=list[n],opts=mix([pl,...mix(words.filter(w=>w[1]!==pl)).slice(0,2).map(w=>w[1])]),out=el("p","","m");let hit=false;
   box.append(el("h3",(n+1)+" z "+list.length),el("p","Co znaczy: "+cz+"?"));
   opts.forEach(o=>{const b=el("button",o,"a");b.onclick=()=>{if(hit)return;hit=true;const ok=o===pl;b.classList.add(ok?"ok":"no");if(ok){score++;award("czq"+cz+day(0),5)}
@@ -145,8 +145,8 @@ function play(tasks,key,onDone){
  const close=()=>{box.remove();document.body.classList.remove("lock")};
  function step(){box.replaceChildren();
   const top=el("div","","pltop"),x=el("button","✕","plx"),bar=el("progress");x.setAttribute("aria-label","Zamknij ćwiczenia");x.onclick=close;bar.max=total;bar.value=good;top.append(x,bar);box.append(top);
-  if(!queue.length){box.append(el("div","🎉","plbig"),el("h2","Lekcja zaliczona!"),el("p","Błędy po drodze: "+wrong));
-   const b=el("button","Dalej","plgo");b.onclick=()=>{close();onDone()};box.append(b);b.focus();return}
+  if(!queue.length){box.append(el("div","🎉","plbig"),el("h2",praise()+" Zaliczone!"),el("p","Błędy po drodze: "+wrong));
+   const b=el("button","Dalej","plgo");b.onclick=()=>{close();onDone()};box.append(b);b.focus();cheer(wrong?"💪 "+praise():"🌟 Bez ani jednego błędu! "+praise());return}
   const t=queue[0],picked=[];let choice=null;
   box.append(el("h2",t.head));
   const row=el("div","","plrow"),bubble=el("div",t.text,"plbub");row.append(el("div","🦊","plpet"),bubble);
@@ -335,3 +335,16 @@ funGo.onclick=funBrowse;funAsk.onclick=funQuiz;
 funCard.append(el("h2","😂 Śmieszne czeskie teksty"),el("p","Zgadnij, co znaczy, potem stuknij kartę. Pytam o te, które odsłoniłeś (gdy jest ich mało, o wszystkie).","m"),funGo,funAsk);
 const funRep=el("button","🧠 Powtórka (trudniejsza)","a"),funInfo=el("p","","m");funRep.onclick=funHard;funInfo.setAttribute("aria-live","polite");funCard.append(funRep,funInfo);
 $("czlesson").before(funCard);
+
+// ---- Gratulacje: dymek z pochwałą i konfetti ----
+function cheer(text){document.querySelectorAll(".cheer").forEach(x=>x.remove());
+ const box=el("div","","cheer"),msg=el("div",text,"cheermsg");msg.setAttribute("role","status");
+ for(let i=0;i<28;i++){const c=el("span",["🎉","⭐","✨","🎊","🏆"][i%5],"conf");c.setAttribute("aria-hidden","true");c.style.left=Math.random()*94+"%";c.style.animationDelay=Math.random()*.6+"s";box.append(c)}
+ box.append(msg);document.body.append(box);setTimeout(()=>box.remove(),2600)}
+const praise=()=>mix(["Brawo!","Świetna robota!","Výborně!","Ale idziesz!","Paráda!","Mistrzowsko!"])[0];
+const plainAward=award;
+award=function(id,pts){const had=S.got.includes(id),level=Math.floor(S.xp/300),last=S.last;plainAward(id,pts);if(had)return;
+ const up=Math.floor(S.xp/300);
+ if(up>level&&up<=4)cheer("🏆 Nowy poziom! "+praise());
+ else if(/^(l|cz)\d+$/.test(id))cheer("🎓 Lekcja ukończona. "+praise()+" +"+pts+" pkt");
+ else if(last!==S.last&&S.streak>1)cheer("🔥 Passa: "+S.streak+" dni z rzędu! "+praise())};
