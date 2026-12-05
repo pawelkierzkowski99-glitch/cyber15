@@ -184,8 +184,7 @@ const M=[
 ["🖨️👹","Tiskárna cítí tvůj strach.","Drukarka czuje twój strach."]];
 const tm=el("button","Memy");tm.id="tm";tm.setAttribute("aria-pressed","false");$("tz").after(" ",tm);
 const feed=el("div","","feed");feed.id="memy";feed.hidden=true;$("czech").after(feed);
-mix(M).forEach(([pic,cz,pl],i)=>{const c=el("section","","meme m"+i%4),a=el("p",cz,"mcz"),b=el("button","🔊 Przeczytaj po czesku");a.lang="cs";b.onclick=()=>say(cz);
- const art=el("div",pic,"mpic");art.setAttribute("aria-hidden","true");c.append(art,a,el("p",pl,"mpl"),b,el("div",(i+1)+" / "+M.length+(i+1<M.length?"  ⬆ przesuń":"  koniec 🎬"),"mnum"));feed.append(c)});
+const hintCard=el("section","","meme m1");hintCard.append(el("div","🖼️","mpic"),el("p","Tu będą Twoje memy","mcz"),el("p","Dodaj pierwszy przyciskiem nad tą kartą.","mpl"));feed.append(hintCard);
 function show(which){const cz=which==="z",me=which==="m";$("cyber").hidden=cz||me;$("czech").hidden=!cz;feed.hidden=!me;$("stat").hidden=$("bar").hidden=cz||me;$("game").hidden=me;
  [["tc","c"],["tz","z"],["tm","m"]].forEach(([id,k])=>$(id).setAttribute("aria-pressed",k===which));if(me)feed.scrollIntoView()}
 $("tc").onclick=()=>show("c");$("tz").onclick=()=>show("z");tm.onclick=()=>show("m");
@@ -223,6 +222,7 @@ function ownCard(m){const c=el("section","","meme own m3"),im=el("img","","mimg"
  if(m.pl)c.append(el("p",m.pl,"mpl"));
  const del=el("button","🗑️ Usuń");del.onclick=()=>{if(!del.dataset.sure){del.dataset.sure="1";del.textContent="Stuknij jeszcze raz, żeby usunąć";return}db("readwrite",s=>s.delete(m.id)).then(loadOwn)};c.append(del);return c}
 function loadOwn(){return db("readonly",s=>s.getAll()).then(list=>{feed.querySelectorAll(".own").forEach(x=>x.remove());
+ hintCard.hidden=list.length>0;
  list.filter(m=>typeof m.img==="string"&&m.img.startsWith("data:image/jpeg")).forEach(m=>feed.prepend(ownCard(m)))}).catch(()=>{note.textContent="Ta przeglądarka nie pozwala zapisać własnych memów."})}
 addB.onclick=()=>{const f=pick.files[0];if(!f||!f.type.startsWith("image/")||f.size>20e6){note.textContent="Wybierz obrazek (do 20 MB).";return}
  addB.disabled=true;note.textContent="Dodaję…";
@@ -230,3 +230,87 @@ addB.onclick=()=>{const f=pick.files[0];if(!f||!f.type.startsWith("image/")||f.s
  .catch(()=>{note.textContent="Nie udało się dodać. Spróbuj inny obrazek."}).finally(()=>{addB.disabled=false})};
 [["tc","c"],["tz","z"],["tm","m"]].forEach(([id,k])=>{$(id).onclick=()=>{mine.hidden=k!=="m";show(k)}});
 loadOwn();
+
+// ---- Śmieszne czeskie teksty: najpierw zgadujesz, stuknięcie odsłania tłumaczenie ----
+// [obrazek, po czesku, po polsku, dosłownie albo uwaga]
+const FUN=M.map(([p,cz,pl])=>[p,cz,pl,""]).concat([
+["🧈","Máš máslo na hlavě.","Masz coś na sumieniu.","dosłownie: masz masło na głowie"],
+["🌲","Jsi úplně vedle jak ta jedle.","Kompletnie nie trafiłeś.","dosłownie: obok, jak ta jodła"],
+["🐫","Neděláj z komára velblouda.","Nie rób z igły widły.","dosłownie: z komara wielbłąda"],
+["🤷","Je mi to šumafuk.","Wisi mi to.",""],
+["⚙️","Má o kolečko víc.","Ma nierówno pod sufitem.","dosłownie: ma o jedno kółko za dużo"],
+["🥣","Nechoď kolem horké kaše.","Nie owijaj w bawełnę.","dosłownie: nie chodź wokół gorącej kaszy"],
+["🔫🌾","Neházej flintu do žita.","Nie poddawaj się.","dosłownie: nie rzucaj strzelby w żyto"],
+["🧱","Jako když hrách na stěnu hází.","Jak grochem o ścianę.",""],
+["🦷","Mám toho plné zuby.","Mam tego po dziurki w nosie.","dosłownie: pełne zęby"],
+["🐇","Nekupuj zajíce v pytli.","Nie kupuj kota w worku.","po czesku w worku siedzi zając"],
+["🪂","Dostal padáka.","Wyleciał z roboty.","dosłownie: dostał spadochron"],
+["🤒","Hodil se marod.","Poszedł na L4.",""],
+["🐒","Má opici.","Jest wstawiony.","dosłownie: ma małpę"],
+["🪟","Mám okno.","Urwał mi się film.","dosłownie: mam okno"],
+["😴","Dám si šlofíka.","Utnę sobie drzemkę.",""],
+["🛏️","Jdu na kutě.","Idę w kimono.",""],
+["🧍","Stojí jak tvrdé Y.","Stoi jak kołek.","dosłownie: jak twarde Y"],
+["🐭","Koukáš jako vyoraná myš.","Patrzysz kompletnie zdezorientowany.","dosłownie: jak wyorana mysz"],
+["🏒","Čumí jako puk.","Gapi się i nic nie kuma.","dosłownie: gapi się jak krążek hokejowy"],
+["😲","To mě podrž!","Trzymajcie mnie!",""],
+["🐘","Jako slon v porcelánu.","Jak słoń w składzie porcelany.",""],
+["👄💨","Lže, až se mu od huby práší.","Kłamie jak z nut.","dosłownie: aż mu się z gęby kurzy"],
+["👂","Ten to má za ušima.","To niezły cwaniak.",""],
+["☔","Až naprší a uschne.","Na święty nigdy.","dosłownie: jak napada i wyschnie"],
+["🏃","Vzal nohy na ramena.","Wziął nogi za pas.","dosłownie: nogi na ramiona"],
+["🧠","Nemá všech pět pohromadě.","Brakuje mu piątej klepki.",""],
+["🎪","Mám fofr.","Mam młyn.",""],
+["😎","Pohoda, klídek, tabáček.","Pełen luzik.",""],
+["🪙","Jsem švorc.","Jestem spłukany.",""],
+["🏷️","Je to za pár šupů.","To za grosze.",""],
+["🧺","Dala mu košem.","Dała mu kosza.",""],
+["🥿","Natáhl bačkory.","Kopnął w kalendarz.","dosłownie: wyciągnął kapcie"],
+["🐕","Tady je zakopaný pes.","Tu jest pies pogrzebany.",""],
+["🤪","Mluvíš z cesty.","Bredzisz.",""],
+["🧥","Udělal si z ostudy kabát.","Narobił sobie strasznego wstydu.","dosłownie: uszył ze wstydu płaszcz"],
+["🤸","Dělá psí kusy.","Wygłupia się.",""],
+["🧈➡️","Jde to jako po másle.","Idzie jak po maśle.",""],
+["✅","Je to v suchu.","Załatwione.",""],
+["🎵","To je brnkačka.","To pikuś.",""],
+["🌰","Pecka!","Ekstra!","dosłownie: pestka"],
+["😬","To je průšvih.","Ale wtopa.",""],
+["🧘","Neřeš to.","Nie przejmuj się.",""],
+["💪","Neboj, to dáme.","Spoko, damy radę.",""],
+["🙄","Tak určitě.","Jasne, już lecę.","mówione ironicznie"],
+["🤥","To je pěkná kravina.","Ale bzdura.","potoczne"],
+["🤬","Ty vole!","O kurde!","bardzo potoczne, tylko z kumplami"],
+["🛋️","Zase se fláká.","Znowu się obija.",""],
+["⛏️","Makám jako šroub.","Haruję jak wół.","dosłownie: jak śruba"],
+["🚪","Zdrhnul dřív z práce.","Zwiał wcześniej z pracy.",""],
+["🥶","Je mi to fuk.","Mam to w nosie.",""],
+["🐺","Mám hlad jako vlk.","Jestem głodny jak wilk.",""],
+["🦛","Má hroší kůži.","Ma grubą skórę.","dosłownie: skórę hipopotama"],
+["🪨","Spadl mi kámen ze srdce.","Kamień spadł mi z serca.",""],
+["🐿️","Veverka","Wiewiórka","brzmi jak łamaniec"],
+["🍦","Nanuk","Lód na patyku",""],
+["🌭","Párek v rohlíku","Hot dog","parówka w rogaliku"],
+["✈️","Letuška","Stewardesa",""],
+["🧦","Ponožky","Skarpetki",""],
+["🤧","Kapesník","Chusteczka","od: kieszeń"],
+["🥔","Bramborák","Placek ziemniaczany",""]]);
+let seen=[];try{const v=JSON.parse(localStorage.getItem("cyber15fun"));if(Array.isArray(v))seen=v.filter(x=>typeof x==="string")}catch(e){}
+KEYS.push("cyber15fun");
+function funQuiz(){const known=FUN.filter(f=>seen.includes(f[1])),pool=known.length>=5?known:FUN;
+ play(mix(pool).slice(0,8).map(f=>({head:"Co to znaczy?",text:f[1],speak:f[1],answer:f[2],why:f[3]?"("+f[3]+")":"",options:mix([f[2],...mix([...new Set(FUN.map(x=>x[2]))].filter(x=>x!==f[2])).slice(0,3)])})),"f",()=>{})}
+function funBrowse(){const box=el("div","","fun"),top=el("div","","funtop"),x=el("button","✕"),q=el("button","🎯 Odpytaj mnie"),list=el("div","","feed");
+ box.setAttribute("role","dialog");box.setAttribute("aria-modal","true");box.setAttribute("aria-label","Śmieszne teksty");x.setAttribute("aria-label","Zamknij");
+ const close=()=>{box.remove();document.body.classList.remove("lock")};x.onclick=close;q.onclick=()=>{close();funQuiz()};
+ let n=0,last="";
+ function more(){let batch=mix(FUN);if(batch[0][1]===last)batch.push(batch.shift());
+  batch.forEach(([pic,cz,pl,lit])=>{const c=el("section","","meme m"+n++%4),art=el("div",pic,"mpic"),t=el("p",cz,"mcz"),ans=el("div"),hint=el("button","👀 Pokaż tłumaczenie"),s=el("button","🔊 Przeczytaj");
+   art.setAttribute("aria-hidden","true");t.lang="cs";ans.hidden=true;ans.setAttribute("aria-live","polite");ans.append(el("p",pl,"mpl"));if(lit)ans.append(el("p",lit,"mnum"));
+   const flip=()=>{ans.hidden=!ans.hidden;hint.textContent=ans.hidden?"👀 Pokaż tłumaczenie":"🙈 Ukryj";
+    if(!ans.hidden&&!seen.includes(cz)){seen.push(cz);try{localStorage.setItem("cyber15fun",JSON.stringify(seen))}catch(e){}}};
+   c.onclick=flip;s.onclick=ev=>{ev.stopPropagation();say(cz)};c.append(art,t,ans,hint,s);list.append(c);last=cz})}
+ list.onscroll=()=>{if(list.scrollTop+list.clientHeight*3>list.scrollHeight)more()};
+ more();top.append(x,q);box.append(top,list);document.body.append(box);document.body.classList.add("lock")}
+const funCard=el("section","","card"),funGo=el("button","😂 Przeglądaj teksty","plgo"),funAsk=el("button","🎯 Odpytaj mnie","a");
+funGo.onclick=funBrowse;funAsk.onclick=funQuiz;
+funCard.append(el("h2","😂 Śmieszne czeskie teksty"),el("p","Zgadnij, co znaczy, potem stuknij kartę. Pytam o te, które odsłoniłeś (gdy jest ich mało, o wszystkie).","m"),funGo,funAsk);
+$("czlesson").before(funCard);
