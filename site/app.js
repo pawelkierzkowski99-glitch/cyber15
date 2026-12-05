@@ -202,3 +202,31 @@ mk.onclick=()=>{const o={};try{KEYS.forEach(k=>{const v=localStorage.getItem(k);
  if(navigator.clipboard)navigator.clipboard.writeText(ta.value).then(()=>{info.textContent="Skopiowano. Wklej do Notatek."}).catch(()=>{})};
 rs.onclick=()=>{try{if(ta.value.length>20000)throw 0;const o=JSON.parse(ta.value),found=KEYS.filter(k=>typeof o[k]==="string");if(!found.length)throw 0;
  found.forEach(k=>{JSON.parse(o[k]);localStorage.setItem(k,o[k])});location.reload()}catch(e){info.textContent="To nie wygląda na poprawny kod kopii."}};
+
+// ---- Własne memy: obrazek i podpisy zostają tylko w IndexedDB na tym urządzeniu ----
+const mine=el("details","","card");mine.hidden=true;
+const pick=el("input"),inCz=el("input"),inPl=el("input"),addB=el("button","Dodaj mema"),note=el("p","","m");
+pick.type="file";pick.accept="image/*";pick.setAttribute("aria-label","Obrazek z telefonu");
+inCz.placeholder="Podpis po czesku (opcjonalnie)";inPl.placeholder="Podpis po polsku (opcjonalnie)";inCz.lang="cs";
+[inCz,inPl].forEach(i=>{i.className="mfield";i.maxLength=200;i.setAttribute("aria-label",i.placeholder)});note.setAttribute("aria-live","polite");
+mine.append(el("summary","➕ Dodaj swój mem"),el("p","Zostaje tylko na tym telefonie. Nie wchodzi do kopii postępu. Nie dodawaj zdjęć z pracy.","m"),pick,inCz,inPl,addB,note);
+feed.before(mine);
+function db(mode,work){return new Promise((ok,bad)=>{const open=indexedDB.open("cyber15memy",1);
+ open.onupgradeneeded=()=>open.result.createObjectStore("m",{keyPath:"id",autoIncrement:true});open.onerror=()=>bad(open.error);
+ open.onsuccess=()=>{const d=open.result,tx=d.transaction("m",mode),req=work(tx.objectStore("m"));tx.oncomplete=()=>{d.close();ok(req.result)};tx.onabort=tx.onerror=()=>{d.close();bad(tx.error)}}})}
+// przerysowanie przez canvas zmniejsza plik i usuwa metadane zdjęcia (np. lokalizację)
+function shrink(file){return new Promise((ok,bad)=>{const rd=new FileReader();rd.onerror=bad;rd.onload=()=>{const im=new Image();im.onerror=bad;
+ im.onload=()=>{const k=Math.min(1,1080/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));
+  const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);ok(c.toDataURL("image/jpeg",.85))};im.src=rd.result};rd.readAsDataURL(file)})}
+function ownCard(m){const c=el("section","","meme own m3"),im=el("img","","mimg");im.src=m.img;im.alt=m.pl||m.cz||"Twój mem";c.append(im);
+ if(m.cz){const t=el("p",m.cz,"mcz"),b=el("button","🔊 Przeczytaj po czesku");t.lang="cs";b.onclick=()=>say(m.cz);c.append(t,b)}
+ if(m.pl)c.append(el("p",m.pl,"mpl"));
+ const del=el("button","🗑️ Usuń");del.onclick=()=>{if(!del.dataset.sure){del.dataset.sure="1";del.textContent="Stuknij jeszcze raz, żeby usunąć";return}db("readwrite",s=>s.delete(m.id)).then(loadOwn)};c.append(del);return c}
+function loadOwn(){return db("readonly",s=>s.getAll()).then(list=>{feed.querySelectorAll(".own").forEach(x=>x.remove());
+ list.filter(m=>typeof m.img==="string"&&m.img.startsWith("data:image/jpeg")).forEach(m=>feed.prepend(ownCard(m)))}).catch(()=>{note.textContent="Ta przeglądarka nie pozwala zapisać własnych memów."})}
+addB.onclick=()=>{const f=pick.files[0];if(!f||!f.type.startsWith("image/")||f.size>20e6){note.textContent="Wybierz obrazek (do 20 MB).";return}
+ addB.disabled=true;note.textContent="Dodaję…";
+ shrink(f).then(img=>db("readwrite",s=>s.add({img,cz:inCz.value.trim(),pl:inPl.value.trim()}))).then(loadOwn).then(()=>{pick.value=inCz.value=inPl.value="";mine.open=false;note.textContent="";feed.scrollTop=0})
+ .catch(()=>{note.textContent="Nie udało się dodać. Spróbuj inny obrazek."}).finally(()=>{addB.disabled=false})};
+[["tc","c"],["tz","z"],["tm","m"]].forEach(([id,k])=>{$(id).onclick=()=>{mine.hidden=k!=="m";show(k)}});
+loadOwn();
