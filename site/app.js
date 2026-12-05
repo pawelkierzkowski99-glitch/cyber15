@@ -300,19 +300,38 @@ let seen=[];try{const v=JSON.parse(localStorage.getItem("cyber15fun"));if(Array.
 KEYS.push("cyber15fun");
 function funQuiz(){const known=FUN.filter(f=>seen.includes(f[1])),pool=known.length>=5?known:FUN;
  play(mix(pool).slice(0,8).map(f=>({head:"Co to znaczy?",text:f[1],speak:f[1],answer:f[2],why:f[3]?"("+f[3]+")":"",options:mix([f[2],...mix([...new Set(FUN.map(x=>x[2]))].filter(x=>x!==f[2])).slice(0,3)])})),"f",()=>{})}
+// kiedy ostatnio widziałeś dany tekst; przez 3 dni nie wraca w przeglądaniu
+const REST=3*864e5;
+let viewed=new Map();try{const v=JSON.parse(localStorage.getItem("cyber15funseen"));if(v&&typeof v==="object")viewed=new Map(Object.entries(v).filter(e=>Number.isFinite(e[1])))}catch(e){}
+KEYS.push("cyber15funseen");
+function markViewed(cz){viewed.set(cz,Date.now());try{localStorage.setItem("cyber15funseen",JSON.stringify(Object.fromEntries(viewed)))}catch(e){}}
+// trudniejsza powtórka: z polskiego na czeski, układanie z kafelków albo wybór
+function funHard(){const pool=FUN.filter(f=>viewed.has(f[1]));
+ if(pool.length<4){funInfo.textContent="Najpierw przejrzyj co najmniej 4 teksty.";return}
+ funInfo.textContent="";const all=FUN.flatMap(f=>words(f[1]));
+ play(mix(pool).slice(0,8).map(f=>{const need=words(f[1]),task={head:"Powiedz to na czeski",text:f[2],speak:"",answer:f[1]};
+  if(need.length>1&&need.length<=7)task.tiles=mix(need.concat(mix([...new Set(all)].filter(w=>!need.includes(w))).slice(0,4)));
+  else task.options=mix([f[1],...mix(FUN.map(x=>x[1]).filter(x=>x!==f[1])).slice(0,3)]);
+  return task}),"h2",()=>{})}
 function funBrowse(){const box=el("div","","fun"),top=el("div","","funtop"),x=el("button","✕"),q=el("button","🎯 Odpytaj mnie"),list=el("div","","feed");
  box.setAttribute("role","dialog");box.setAttribute("aria-modal","true");box.setAttribute("aria-label","Śmieszne teksty");x.setAttribute("aria-label","Zamknij");
- const close=()=>{box.remove();document.body.classList.remove("lock")};x.onclick=close;q.onclick=()=>{close();funQuiz()};
- let n=0,last="";
- function more(){let batch=mix(FUN);if(batch[0][1]===last)batch.push(batch.shift());
-  batch.forEach(([pic,cz,pl,lit])=>{const c=el("section","","meme m"+n++%4),art=el("div",pic,"mpic"),t=el("p",cz,"mcz"),ans=el("div"),hint=el("button","👀 Pokaż tłumaczenie"),s=el("button","🔊 Przeczytaj");
-   art.setAttribute("aria-hidden","true");t.lang="cs";ans.hidden=true;ans.setAttribute("aria-live","polite");ans.append(el("p",pl,"mpl"));if(lit)ans.append(el("p",lit,"mnum"));
-   const flip=()=>{ans.hidden=!ans.hidden;hint.textContent=ans.hidden?"👀 Pokaż tłumaczenie":"🙈 Ukryj";
-    if(!ans.hidden&&!seen.includes(cz)){seen.push(cz);try{localStorage.setItem("cyber15fun",JSON.stringify(seen))}catch(e){}}};
-   c.onclick=flip;s.onclick=ev=>{ev.stopPropagation();say(cz)};c.append(art,t,ans,hint,s);list.append(c);last=cz})}
- list.onscroll=()=>{if(list.scrollTop+list.clientHeight*3>list.scrollHeight)more()};
- more();top.append(x,q);box.append(top,list);document.body.append(box);document.body.classList.add("lock")}
+ let n=0;
+ const watch=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){watch.unobserve(e.target);markViewed(e.target.dataset.cz)}}),{root:list,threshold:.6});
+ const close=()=>{watch.disconnect();box.remove();document.body.classList.remove("lock")};x.onclick=close;q.onclick=()=>{close();funQuiz()};
+ function card([pic,cz,pl,lit]){const c=el("section","","meme m"+n++%4),art=el("div",pic,"mpic"),t=el("p",cz,"mcz"),ans=el("div"),hint=el("button","👀 Pokaż tłumaczenie"),s=el("button","🔊 Przeczytaj");
+  c.dataset.cz=cz;art.setAttribute("aria-hidden","true");t.lang="cs";ans.hidden=true;ans.setAttribute("aria-live","polite");ans.append(el("p",pl,"mpl"));if(lit)ans.append(el("p",lit,"mnum"));
+  c.onclick=()=>{ans.hidden=!ans.hidden;hint.textContent=ans.hidden?"👀 Pokaż tłumaczenie":"🙈 Ukryj";
+   if(!ans.hidden&&!seen.includes(cz)){seen.push(cz);try{localStorage.setItem("cyber15fun",JSON.stringify(seen))}catch(e){}}};
+  s.onclick=ev=>{ev.stopPropagation();say(cz)};c.append(art,t,ans,hint,s);return c}
+ function add(items){items.forEach(f=>{const c=card(f);list.append(c);watch.observe(c)})}
+ function end(){const c=el("section","","meme m1"),hard=el("button","🧠 Powtórka (trudniejsza)"),again=el("button","🔁 Pokaż widziane jeszcze raz");
+  hard.onclick=()=>{close();funHard()};
+  again.onclick=()=>{c.remove();add(mix(FUN).sort((a,b)=>(viewed.get(a[1])||0)-(viewed.get(b[1])||0)));end();list.scrollTop=0;list.firstChild&&list.firstChild.scrollIntoView()};
+  c.append(el("div","🏁","mpic"),el("p","Na razie to wszystko nowe","mcz"),el("p","Widziane teksty wrócą po 3 dniach.","mpl"),hard,again);list.append(c)}
+ top.append(x,q);box.append(top,list);document.body.append(box);document.body.classList.add("lock");
+ add(mix(FUN.filter(f=>Date.now()-(viewed.get(f[1])||0)>REST)));end()}
 const funCard=el("section","","card"),funGo=el("button","😂 Przeglądaj teksty","plgo"),funAsk=el("button","🎯 Odpytaj mnie","a");
 funGo.onclick=funBrowse;funAsk.onclick=funQuiz;
 funCard.append(el("h2","😂 Śmieszne czeskie teksty"),el("p","Zgadnij, co znaczy, potem stuknij kartę. Pytam o te, które odsłoniłeś (gdy jest ich mało, o wszystkie).","m"),funGo,funAsk);
+const funRep=el("button","🧠 Powtórka (trudniejsza)","a"),funInfo=el("p","","m");funRep.onclick=funHard;funInfo.setAttribute("aria-live","polite");funCard.append(funRep,funInfo);
 $("czlesson").before(funCard);
